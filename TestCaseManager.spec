@@ -1,15 +1,17 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_all
 
-datas = [('styles.qss', '.')]
+datas = [('C:\\Users\\asana\\Desktop\\beta_diploma\\styles.qss', '.'), ('C:\\Users\\asana\\Desktop\\beta_diploma\\ai_config.json', '.'), ('C:\\Users\\asana\\Desktop\\beta_diploma\\en.json', '.'), ('C:\\Users\\asana\\Desktop\\beta_diploma\\ru.json', '.'), ('C:\\Users\\asana\\Desktop\\beta_diploma\\styles_light.qss', '.'), ('C:\\Users\\asana\\Desktop\\beta_diploma\\logo_icon.png', '.'), ('C:\\Users\\asana\\Desktop\\beta_diploma\\logo_tcm.png', '.'), ('C:\\Users\\asana\\Desktop\\beta_diploma\\logo_text.png', '.'), ('C:\\Users\\asana\\Desktop\\beta_diploma\\turso_config.json', '.'), ('C:\\Users\\asana\\Desktop\\beta_diploma\\icons', 'icons')]
 binaries = []
 hiddenimports = []
 tmp_ret = collect_all('libsql')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
+tmp_ret = collect_all('sqlite3')
+datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 
 
 a = Analysis(
-    ['app.py'],
+    ['C:\\Users\\asana\\Desktop\\beta_diploma\\app.py'],
     pathex=[],
     binaries=binaries,
     datas=datas,

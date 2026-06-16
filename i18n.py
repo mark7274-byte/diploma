@@ -16,6 +16,7 @@ Usage:
 
 import json
 import os
+import sys as _sys_module
 
 
 class I18n:
@@ -34,8 +35,11 @@ class I18n:
         self.current_lang: str = "en"
         self.fallback_lang: str = "en"
         self._fallback: dict = {}
-        # JSON files live in the same folder as this script (next to app.py)
-        self.locales_dir = os.path.dirname(os.path.abspath(__file__))
+        # Resolve locale dir: next to __file__ in dev, inside _MEIPASS when frozen
+        if getattr(_sys_module, "frozen", False):
+            self.locales_dir = _sys_module._MEIPASS
+        else:
+            self.locales_dir = os.path.dirname(os.path.abspath(__file__))
         self._listeners: list = []
         self._ready = True
 

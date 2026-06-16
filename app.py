@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, QTimer, Signal, QDate, QSize, QThread
 from PySide6.QtGui import QFont, QPalette, QColor, QIcon, QPixmap, QAction
+from typing import Callable, Optional
 from db import *
 from i18n import t, i18n
 
@@ -52,7 +53,7 @@ def _make_icon(path):
 # ----------------------- STYLES -----------------------
 def load_styles(app):
     if getattr(sys, 'frozen', False):
-        base = os.path.dirname(sys.executable)
+        base = sys._MEIPASS  # bundled resources live here in PyInstaller 6+
     else:
         base = os.path.dirname(os.path.abspath(__file__))
     qss_path = os.path.join(base, "styles.qss")
@@ -66,22 +67,21 @@ def load_styles(app):
 
 # ----------------------- LANGUAGE SELECTOR -----------------------
 class LanguageSelector(QWidget):
-    """Small combo box for picking the UI language."""
-
     LANG_LABELS = {
         "en": "English",
         "ru": "Русский",
     }
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, on_change=None):
         super().__init__(parent)
+        self.on_change_cb = on_change
+
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(6)
 
         lbl = QLabel()
         lbl.setPixmap(_px("globe", C_MUTED, 16))
-        lbl.setStyleSheet("background: transparent;")
         layout.addWidget(lbl)
 
         self.combo = QComboBox()
@@ -102,8 +102,9 @@ class LanguageSelector(QWidget):
     def _on_change(self, _index):
         code = self.combo.currentData()
         if code and code != i18n.current_lang:
-            QTimer.singleShot(0, lambda: i18n.set_lang(code))
-
+            i18n.set_lang(code)
+            if self.on_change_cb:
+                self.on_change_cb(code)
 
 # ----------------------- BACKGROUND LOADER -----------------------
 class DataLoaderThread(QThread):
@@ -235,7 +236,7 @@ class AuthAndProjects(QWidget):
         app_name.setStyleSheet("font-size: 14pt; font-weight: bold; color: #58A6FF;")
         top_layout.addWidget(app_name)
         top_layout.addStretch()
-        top_layout.addWidget(LanguageSelector())
+        top_layout.addWidget(LanguageSelector(self, self.on_language_changed))
         layout.addWidget(top_bar)
 
         # ── Centre card ───────────────────────────────────────────────
@@ -309,15 +310,24 @@ class AuthAndProjects(QWidget):
 
         centre_layout.addLayout(proj_btn_row)
         layout.addWidget(centre)
+    def on_language_changed(self, code):
+        self._retranslate(code)
 
     def _retranslate(self, _lang):
         self.setWindowTitle(t("app.title"))
-        QTimer.singleShot(0, self._rebuild_after_lang_change)
 
-    def _rebuild_after_lang_change(self):
-        self._build_ui()
-        if self.user_id is not None:
-            self.enter_projects()
+        # update buttons
+        self.btn_new.setText(t("projects.create_button"))
+        self.btn_open.setText(t("projects.open_button"))
+        self.btn_profile.setText(t("projects.profile_button"))
+
+        # update tabs
+        self.tabs.setTabText(0, t("auth.login_tab"))
+        self.tabs.setTabText(1, t("auth.register_tab"))
+        # reload visible data ONLY
+        if self.user_id:
+            self.reload_projects()
+
 
     def login_tab(self):
         w = QWidget()
@@ -535,12 +545,14 @@ class AuthAndProjects(QWidget):
         self.open_project(item)
 
     def open_project(self, item=None):
-        if item is None:
-            item = self.project_list.currentItem()
         if item and item.data(Qt.UserRole):
-            project_id = item.data(Qt.UserRole)
-            self.on_project_open(self.user_id, self.username, project_id, self.session_token)
-            self.close()
+            self.current_project_id = item.data(Qt.UserRole)  # ✅ ADD THIS
+            self.on_project_open(
+                self.user_id,
+                self.username,
+                self.current_project_id,
+                self.session_token
+            )
 
     def open_profile(self):
         EnhancedProfileDialog(self.user_id, self).exec()
@@ -2131,7 +2143,7 @@ class AIWorker(QThread):
                     "content-type": "application/json",
                 },
                 json={
-                    "model": "claude-sonnet-4-20250514",
+                    "model": "claude-3-5-sonnet-20241022",
                     "max_tokens": 4096,
                     "system": system_prompt,
                     "messages": [{"role": "user", "content": user_prompt}],
@@ -2624,6 +2636,7 @@ class MainWindow(QWidget):
     def _on_lang_change(self, _lang):
         self.setWindowTitle(t("main.window_title", project=self.project_name))
         QTimer.singleShot(0, self.reload_tests)
+        self.reload_tests()
 
     def _bg_sync(self):
         try:

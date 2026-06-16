@@ -9,9 +9,8 @@ DB_NAME = "app.db"
 
 
 def _load_turso_config():
-    """Look for turso_config.json next to the script or executable."""
     if getattr(sys, 'frozen', False):
-        base = os.path.dirname(sys.executable)
+        base = os.path.dirname(sys.executable)  # folder where .exe lives
     else:
         base = os.path.dirname(os.path.abspath(__file__))
     config_path = os.path.join(base, "turso_config.json")
