@@ -2143,7 +2143,7 @@ class AIWorker(QThread):
                     "content-type": "application/json",
                 },
                 json={
-                    "model": "claude-3-5-sonnet-20241022",
+                    "model": "claude-sonnet-4-6",
                     "max_tokens": 4096,
                     "system": system_prompt,
                     "messages": [{"role": "user", "content": user_prompt}],
